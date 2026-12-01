@@ -1,0 +1,6 @@
+# WebHare release per production server. The CI of a module tests against the line of the server it runs on.
+# Raise a line only after that server itself has been upgraded: CI follows production, never the other way around.
+# The upgrade procedure lives in the webhare-upgrade skill.
+cms      docker.io/webhare/platform:release-6-1
+cms2     docker.io/webhare/platform:release-6-1
+looping  docker.io/webhare/platform:release-6-1

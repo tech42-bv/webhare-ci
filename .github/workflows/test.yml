@@ -1,0 +1,30 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Lookup script and versions format
+        run: bash test.sh
+
+      # Proves the action wiring itself: a typo in action.yml would break every module CI at once.
+      - name: Resolve through the action
+        id: image
+        uses: ./
+        with:
+          server: all
+
+      - name: Outputs are filled
+        run: |
+          test -n "${{ steps.image.outputs.image }}"
+          echo '${{ steps.image.outputs.images }}' | jq -e 'length > 0'

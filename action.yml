@@ -1,0 +1,29 @@
+name: WebHare image for a production server
+description: Resolves the WebHare image a module CI should test against, from the versions file in this repository.
+
+inputs:
+  server:
+    description: "The production server the module runs on (a name from versions), or 'all' for every distinct image."
+    required: true
+  image:
+    description: "Explicit image that skips the lookup, to rehearse the next release from a manual run."
+    required: false
+    default: ""
+
+outputs:
+  image:
+    description: "The image to pass to testmodule.sh -w (the first one when server is 'all')."
+    value: ${{ steps.pick.outputs.image }}
+  images:
+    description: "JSON list of images, usable as a job matrix."
+    value: ${{ steps.pick.outputs.images }}
+
+runs:
+  using: composite
+  steps:
+    - id: pick
+      shell: bash
+      env:
+        SERVER: ${{ inputs.server }}
+        OVERRIDE: ${{ inputs.image }}
+      run: bash "$GITHUB_ACTION_PATH/pick.sh"

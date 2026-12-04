@@ -95,5 +95,18 @@ check "a manual run always runs the tests" "code=true" "$(changes workflow_dispa
 changes pull_request nonexistent "$docs" > /dev/null
 check "a failing diff fails" 1 $(( $? != 0 ))
 
+# A push holds every commit since github.event.before, not only the last one: code and then a README commit
+echo more >> "$repo/README.md"; git -C "$repo" add -A; readme=$(commit readme)
+pushed() {
+  local out
+  out=$(mktemp)
+  (cd "$repo" && EVENT=push BEFORE=$1 GITHUB_OUTPUT=$out bash "$script" > /dev/null 2>&1)
+  cat "$out"
+  rm -f "$out"
+}
+check "a push of code and then markdown runs the tests" "code=true" "$(pushed "$docs")"
+check "a push of only markdown commits skips them" "code=false" "$(pushed "$empty")"
+check "a new branch (no before) runs the tests" "code=true" "$(pushed 0000000000000000000000000000000000000000)"
+
 rm -rf "$repo"
 exit $fail

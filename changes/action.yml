@@ -5,6 +5,10 @@ inputs:
   event:
     description: "The triggering event, github.event_name of the caller."
     required: true
+  before:
+    description: "github.event.before of the caller: the branch tip before a push, so every pushed commit counts."
+    required: false
+    default: ""
 
 outputs:
   code:
@@ -18,4 +22,5 @@ runs:
       shell: bash
       env:
         EVENT: ${{ inputs.event }}
+        BEFORE: ${{ inputs.before }}
       run: bash "$GITHUB_ACTION_PATH/changes.sh"

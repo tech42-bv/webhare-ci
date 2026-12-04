@@ -27,6 +27,10 @@ on:
         description: "Reads private tech42-bv dependencies; a fine-grained token reads one owner only."
         required: false
 
+# testcontainer.sh finds the module through this; a caller's workflow-level env does not reach a reusable workflow
+env:
+  CI_PROJECT_DIR: ${{ github.workspace }}
+
 jobs:
   test:
     name: test
@@ -43,6 +47,7 @@ jobs:
         uses: tech42-bv/webhare-ci/changes@main
         with:
           event: ${{ github.event_name }}
+          before: ${{ github.event.before }}
 
       # Lets wh fixmodules clone private dependencies without a token in any URL; git picks the longest matching prefix.
       - name: Configure git for private GitHub repos

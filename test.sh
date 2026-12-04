@@ -59,4 +59,41 @@ for server in cms cms2 looping; do
 done
 
 rm -f "$fixture"
+
+# changes/changes.sh against a throwaway repository with one commit per case.
+repo=$(mktemp -d)
+script=$PWD/changes/changes.sh
+git -C "$repo" init -q
+commit() { git -C "$repo" -c user.name=test -c user.email=test@example.com commit -q --allow-empty -m "$1"; git -C "$repo" rev-parse HEAD; }
+mkdir -p "$repo/lib" "$repo/docs"
+echo code > "$repo/lib/a.ts"; echo text > "$repo/README.md"; echo text > "$repo/docs/notes.md"
+git -C "$repo" add -A; base=$(commit base)
+echo more >> "$repo/README.md"; echo more >> "$repo/docs/notes.md"; echo slides > "$repo/docs/talk.html"
+git -C "$repo" add -A; docs=$(commit docs)
+echo more >> "$repo/lib/a.ts"; echo more >> "$repo/README.md"
+git -C "$repo" add -A; mixed=$(commit mixed)
+git -C "$repo" mv lib/a.ts docs/a.ts; moved=$(commit moved)
+empty=$(commit empty)
+
+# changes <event> <base> <head>: prints what changes.sh wrote to GITHUB_OUTPUT
+changes() {
+  local out rc
+  out=$(mktemp)
+  (cd "$repo" && EVENT=$1 BASE=$2 HEAD=$3 GITHUB_OUTPUT=$out bash "$script" > /dev/null 2>&1)
+  rc=$?
+  cat "$out"
+  rm -f "$out"
+  return $rc
+}
+
+check "markdown and docs/ only skip the tests" "code=false" "$(changes pull_request "$base" "$docs")"
+check "the push after such a merge skips them too" "code=false" "$(changes push "$base" "$docs")"
+check "code next to markdown runs the tests" "code=true" "$(changes pull_request "$docs" "$mixed")"
+check "code moved into docs/ runs the tests" "code=true" "$(changes pull_request "$mixed" "$moved")"
+check "an empty diff runs the tests" "code=true" "$(changes pull_request "$moved" "$empty")"
+check "a manual run always runs the tests" "code=true" "$(changes workflow_dispatch "$base" "$docs")"
+changes pull_request nonexistent "$docs" > /dev/null
+check "a failing diff fails" 1 $(( $? != 0 ))
+
+rm -rf "$repo"
 exit $fail

@@ -24,6 +24,25 @@ curl -fsS https://raw.githubusercontent.com/tech42-bv/webhare-ci/main/versions
 
 Een module die op meerdere servers draait gebruikt `server: all` en zet `fromJSON(...outputs.images)` in een matrix: één job zolang alle servers gelijk lopen, een job per versie zodra ze uiteenlopen.
 
+## De testjob van een module
+
+Modules met één productieserver gebruiken de gedeelde testjob in plaats van eigen stappen, zodat een wijziging aan de job overal tegelijk landt:
+
+```yaml
+jobs:
+  runtest:
+    name: WebHare productie
+    uses: tech42-bv/webhare-ci/.github/workflows/webhare-test.yml@main
+    with:
+      server: cms
+      image: ${{ inputs.image }}
+    secrets: inherit # alleen binnen tech42-bv; een webwerf-repo geeft MODULES_TOKEN expliciet mee
+```
+
+- De check heet dan "WebHare productie / test"; die naam hoort in de ruleset.
+- Een push of PR die alleen markdown of `docs/` wijzigt, draait geen WebHare-testrun en is binnen seconden groen ([`changes/`](changes)). Een verplicht check met `paths-ignore` overslaan kan niet: dan rapporteert hij nooit en blijft de PR geblokkeerd.
+- `startup-check: false` zet de controle op mislukte runonce-scripts en ontbrekende modules uit.
+
 ## Een regel wijzigen
 
 Verhoog een regel pas nadat die server zelf is geüpgraded. CI volgt productie: loopt CI voor, dan wordt code groen die op productie nog niet werkt. De volledige upgradeprocedure staat in de skill `webhare-upgrade`.

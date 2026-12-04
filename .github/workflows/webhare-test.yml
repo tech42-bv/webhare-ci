@@ -1,0 +1,103 @@
+name: WebHare module test
+
+# The test job of a WebHare module, shared by the module repositories so a change to it lands everywhere at once.
+# A caller keeps its own trigger, concurrency and permissions (contents: read, checks: write) and calls this with
+# `uses: tech42-bv/webhare-ci/.github/workflows/webhare-test.yml@main`. GitHub names the check
+# "<caller job name> / test", which is what a ruleset has to require.
+on:
+  workflow_call:
+    inputs:
+      server:
+        description: "The production server the module runs on, a name from versions."
+        type: string
+        default: cms
+      image:
+        description: "Explicit image that skips the lookup, to rehearse the next release from a manual run."
+        type: string
+        default: ""
+      startup-check:
+        description: "Fail on a broken runonce script or a missing module, which the WebHare test run itself lets pass."
+        type: boolean
+        default: true
+    secrets:
+      MODULES_TOKEN:
+        description: "Reads the private webwerf dependencies that wh fixmodules clones."
+        required: false
+      TECH42_MODULES_TOKEN:
+        description: "Reads private tech42-bv dependencies; a fine-grained token reads one owner only."
+        required: false
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # The pull request's merge commit (or the pushed commit) and its first parent, for the change check below
+          fetch-depth: 2
+
+      # A pull request that only changes documentation still reports this check, green within seconds.
+      - name: Check for code changes
+        id: changes
+        uses: tech42-bv/webhare-ci/changes@main
+        with:
+          event: ${{ github.event_name }}
+
+      # Lets wh fixmodules clone private dependencies without a token in any URL; git picks the longest matching prefix.
+      - name: Configure git for private GitHub repos
+        if: steps.changes.outputs.code == 'true'
+        shell: bash
+        env:
+          MODULES_TOKEN: ${{ secrets.MODULES_TOKEN }}
+          TECH42_MODULES_TOKEN: ${{ secrets.TECH42_MODULES_TOKEN }}
+        run: |
+          if [ -n "$MODULES_TOKEN" ]; then
+            git config --global url."https://x-access-token:${MODULES_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+          if [ -n "$TECH42_MODULES_TOKEN" ]; then
+            git config --global url."https://x-access-token:${TECH42_MODULES_TOKEN}@github.com/tech42-bv/".insteadOf "https://github.com/tech42-bv/"
+          fi
+
+      # Tests against the release the production server runs; raise its line in versions after the upgrade.
+      - name: Choose WebHare image
+        if: steps.changes.outputs.code == 'true'
+        id: image
+        uses: tech42-bv/webhare-ci@main
+        with:
+          server: ${{ inputs.server }}
+          image: ${{ inputs.image }}
+
+      - name: Run tests
+        if: steps.changes.outputs.code == 'true'
+        shell: bash
+        # The output is kept for the startup check below; GitHub's bash runs with pipefail, so a failing run still fails.
+        run: curl --fail --silent --show-error https://build.webhare.dev/ci/scripts/testmodule.sh | bash -s -- -w "${{ steps.image.outputs.image }}" --env NODE_OPTIONS=--max-old-space-size=4096 | tee testrun.log
+
+      # A failing runonce script or a missing module does not fail the WebHare test run itself, while it would on a
+      # real server: tests that need the broken setup then fail later with an unrelated error.
+      - name: Check WebHare startup
+        if: steps.changes.outputs.code == 'true' && inputs.startup-check
+        shell: bash
+        run: |
+          # A HareScript runonce error prints "file:line:col: message" instead of an exit code.
+          if grep -E "Script returned exit code -?[1-9]|requires module '[^']+' but it is not installed|runonce script: [^ ]+:[0-9]+:[0-9]+: " testrun.log > startup-errors.log; then
+            while read -r line; do echo "::error title=WebHare-opstart::${line}"; done < startup-errors.log
+            exit 1
+          fi
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
+        if: always() && steps.changes.outputs.code == 'true'
+        with:
+          name: test-artifacts
+          path: artifacts
+          retention-days: 7
+
+      - name: Publish test results
+        uses: mikepenz/action-junit-report@v6
+        if: always() && steps.changes.outputs.code == 'true'
+        with:
+          check_name: JUnit Test Report
+          report_paths: artifacts/junit.xml
+          fail_on_failure: false

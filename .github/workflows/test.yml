@@ -13,6 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # changes.sh compares with the first parent
+          fetch-depth: 2
 
       - name: Lookup script and versions format
         run: bash test.sh
@@ -23,6 +26,16 @@ jobs:
         uses: ./
         with:
           server: all
+
+      # The same for the change check, which every module test job runs first
+      - name: Check changes through the action
+        id: changes
+        uses: ./changes
+        with:
+          event: workflow_dispatch
+
+      - name: A manual run counts as code
+        run: test "${{ steps.changes.outputs.code }}" = true
 
       - name: Outputs are filled
         run: |

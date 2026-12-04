@@ -1,0 +1,21 @@
+name: Code changes for a WebHare test run
+description: Tells whether a push or pull request changes more than documentation (markdown and docs/). Needs a checkout with fetch-depth 2.
+
+inputs:
+  event:
+    description: "The triggering event, github.event_name of the caller."
+    required: true
+
+outputs:
+  code:
+    description: "'true' when the WebHare tests must run, 'false' when only documentation changed."
+    value: ${{ steps.check.outputs.code }}
+
+runs:
+  using: composite
+  steps:
+    - id: check
+      shell: bash
+      env:
+        EVENT: ${{ inputs.event }}
+      run: bash "$GITHUB_ACTION_PATH/changes.sh"

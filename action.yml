@@ -27,3 +27,9 @@ runs:
         SERVER: ${{ inputs.server }}
         OVERRIDE: ${{ inputs.image }}
       run: bash "$GITHUB_ACTION_PATH/pick.sh"
+
+    # Docker Hub rate-limits anonymous pulls per runner IP (429 from auth.docker.io, 2026-12-16). testmodule.sh pulls
+    # the same webhare/platform tag from this public mirror first and falls back to docker.io. Reaches the later steps
+    # of the calling job only, so a workflow that picks the image in a separate job sets this env itself.
+    - shell: bash
+      run: '[ -n "$WH_CI_ALTERNATEREGISTRY" ] || echo "WH_CI_ALTERNATEREGISTRY=ghcr.io/webhare/platform" >> "$GITHUB_ENV"'

@@ -24,6 +24,8 @@ curl -fsS https://raw.githubusercontent.com/tech42-bv/webhare-ci/main/versions
 
 Een module die op meerdere servers draait gebruikt `server: all` en zet `fromJSON(...outputs.images)` in een matrix: één job zolang alle servers gelijk lopen, een job per versie zodra ze uiteenlopen.
 
+De action zet ook `WH_CI_ALTERNATEREGISTRY=ghcr.io/webhare/platform`, zodat `testmodule.sh` het image van de publieke ghcr-mirror haalt in plaats van Docker Hub, dat anonieme pulls per runner-IP afknijpt (`429 Too Many Requests`). Dat geldt alleen voor de job waarin de action draait: een matrix-workflow die het image in een aparte job kiest, zet die variabele zelf in de `env` van de testjob.
+
 ## De testjob van een module
 
 Modules met één productieserver gebruiken de gedeelde testjob in plaats van eigen stappen, zodat een wijziging aan de job overal tegelijk landt:

@@ -44,6 +44,7 @@ jobs:
 - De check heet dan "WebHare productie / test"; die naam hoort in de ruleset.
 - Een push of PR die alleen markdown of `docs/` wijzigt, draait geen WebHare-testrun en is binnen seconden groen ([`changes/`](changes)). Een verplicht check met `paths-ignore` overslaan kan niet: dan rapporteert hij nooit en blijft de PR geblokkeerd.
 - `startup-check: false` zet de controle op mislukte runonce-scripts en ontbrekende modules uit.
+- Een rode push naar de hoofdbranch komt in Slack (#ci in Tech_42, via de app Deep Thought) met het org-secret `SLACK_WEBHOOK_URL`. Alleen mislukte runs: een herstelmelding vraagt `actions: read`, dat de modules niet geven. Een repo zonder het secret krijgt geen melding.
 
 ## Een regel wijzigen
 

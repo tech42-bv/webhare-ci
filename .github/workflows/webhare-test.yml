@@ -26,6 +26,9 @@ on:
       TECH42_MODULES_TOKEN:
         description: "Reads private tech42-bv dependencies; a fine-grained token reads one owner only."
         required: false
+      SLACK_WEBHOOK_URL:
+        description: "Incoming webhook for a failed push to the default branch; without it no message is posted."
+        required: false
 
 # testcontainer.sh finds the module through this; a caller's workflow-level env does not reach a reusable workflow
 env:
@@ -106,3 +109,31 @@ jobs:
           check_name: JUnit Test Report
           report_paths: artifacts/junit.xml
           fail_on_failure: false
+
+  # Puts a red push to the default branch in Slack (#ci in Tech_42) instead of only GitHub's e-mail to the pusher.
+  # Failures only: telling a recovery apart needs `actions: read` to list earlier runs, which the callers do not grant.
+  notify:
+    name: slack
+    needs: test
+    if: failure() && github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post the failure to Slack
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+          COMMIT: ${{ github.event.head_commit.message }}
+          ACTOR: ${{ github.actor }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          # A caller that passes its secrets explicitly (a webwerf repo) has no webhook and gets no message.
+          if [ -z "$SLACK_WEBHOOK_URL" ]; then echo "No SLACK_WEBHOOK_URL, skipping"; exit 0; fi
+          text="🔴 *CI failed*
+          Repo: ${REPO}
+          Branch: ${BRANCH}
+          Commit: ${COMMIT%%$'\n'*}
+          Author: ${ACTOR}
+          <${RUN_URL}|View run>
+          \`\`\`/github-build-fixer ${RUN_URL#https://github.com/}\`\`\`"
+          jq -n --arg text "$text" '{text: $text}' | curl --fail --silent --show-error -H "Content-Type: application/json" --data @- "$SLACK_WEBHOOK_URL"

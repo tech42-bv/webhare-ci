@@ -3,4 +3,4 @@
 # The upgrade procedure lives in the webhare-upgrade skill.
 cms      docker.io/webhare/platform:release-6-2
 cms2     docker.io/webhare/platform:release-6-2
-looping  docker.io/webhare/platform:release-6-1
+looping  docker.io/webhare/platform:release-6-2

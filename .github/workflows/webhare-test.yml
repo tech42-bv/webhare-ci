@@ -19,6 +19,10 @@ on:
         description: "Fail on a broken runonce script or a missing module, which the WebHare test run itself lets pass."
         type: boolean
         default: true
+      module:
+        description: "Name of the module, when the repository is named differently. Empty: the repository name."
+        type: string
+        default: ""
     secrets:
       MODULES_TOKEN:
         description: "Reads the private webwerf dependencies that wh fixmodules clones."
@@ -79,8 +83,17 @@ jobs:
       - name: Run tests
         if: steps.changes.outputs.code == 'true'
         shell: bash
+        env:
+          MODULE: ${{ inputs.module }}
+        # testcontainer.sh names the module after the last folder of CI_PROJECT_DIR, which is the repository name. A link
+        # with the module name leaves the checkout, and so the other steps, where they are.
         # The output is kept for the startup check below; GitHub's bash runs with pipefail, so a failing run still fails.
-        run: curl --fail --silent --show-error https://build.webhare.dev/ci/scripts/testmodule.sh | bash -s -- -w "${{ steps.image.outputs.image }}" --env NODE_OPTIONS=--max-old-space-size=4096 | tee testrun.log
+        run: |
+          if [ -n "$MODULE" ]; then
+            ln -s "$GITHUB_WORKSPACE" "$RUNNER_TEMP/$MODULE"
+            export CI_PROJECT_DIR="$RUNNER_TEMP/$MODULE"
+          fi
+          curl --fail --silent --show-error https://build.webhare.dev/ci/scripts/testmodule.sh | bash -s -- -w "${{ steps.image.outputs.image }}" --env NODE_OPTIONS=--max-old-space-size=4096 | tee testrun.log
 
       # A failing runonce script or a missing module does not fail the WebHare test run itself, while it would on a
       # real server: tests that need the broken setup then fail later with an unrelated error.

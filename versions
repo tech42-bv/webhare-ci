@@ -1,6 +1,7 @@
 # WebHare release per production server. The CI of a module tests against the line of the server it runs on.
 # Raise a line only after that server itself has been upgraded: CI follows production, never the other way around.
 # The upgrade procedure lives in the webhare-upgrade skill.
-cms      docker.io/webhare/platform:release-6-2
-cms2     docker.io/webhare/platform:release-6-2
-looping  docker.io/webhare/platform:release-6-2
+# The address is how a module names its server: servers.production in its .ci-flows.json, compared by host name.
+cms      docker.io/webhare/platform:release-6-2  https://cms.webwerf.nl/
+cms2     docker.io/webhare/platform:release-6-2  https://cms2.webwerf.nl/
+looping  docker.io/webhare/platform:release-6-2  https://backend-webhare-monitoring.wijverkopenuwautowel.nl/

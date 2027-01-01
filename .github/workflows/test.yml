@@ -27,6 +27,27 @@ jobs:
         with:
           server: all
 
+      # Without a server the action reads the checkout: an address it does not know must stop a module, not fall back.
+      - name: Name an unknown production server
+        run: echo '{"servers":{"production":"https://unknown.example.net/"}}' > .ci-flows.json
+
+      - name: Resolve it through the action
+        id: unknown
+        continue-on-error: true
+        uses: ./
+
+      - name: Name the production server of Looping
+        run: |
+          test "${{ steps.unknown.outcome }}" = failure
+          echo '{"servers":{"production":"https://backend-webhare-monitoring.wijverkopenuwautowel.nl/"}}' > .ci-flows.json
+
+      - name: Resolve that one through the action
+        id: address
+        uses: ./
+
+      - name: It is the image of the looping line
+        run: test "${{ steps.address.outputs.image }}" = "$(awk '$1 == "looping" { print $2 }' versions)"
+
       # The same for the change check, which every module test job runs first
       - name: Check changes through the action
         id: changes

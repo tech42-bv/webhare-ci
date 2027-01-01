@@ -1,6 +1,6 @@
 # webhare-ci
 
-Tegen welke WebHare-versie de CI van onze modules test. Eén regel per productieserver in [`versions`](versions); een module test tegen de regel van de server waar hij draait.
+Tegen welke WebHare-versie de CI van onze modules test. Eén regel per productieserver in [`versions`](versions), met zijn naam, image en adres; een module test tegen de regel van de server waar hij draait.
 
 Deze repo is publiek zodat workflows in zowel `tech42-bv` als `webwerf` hem kunnen gebruiken, en zodat iedereen de stand kan opvragen:
 
@@ -15,12 +15,13 @@ curl -fsS https://raw.githubusercontent.com/tech42-bv/webhare-ci/main/versions
   id: image
   uses: tech42-bv/webhare-ci@main
   with:
-    server: cms
     image: ${{ inputs.image }} # leeg bij een gewone run; gevuld bij een handmatige run tegen een volgende versie
 
 - name: Run tests
   run: curl --fail --silent --show-error https://build.webhare.dev/ci/scripts/testmodule.sh | bash -s -- -w "${{ steps.image.outputs.image }}"
 ```
+
+Op welke server de module draait, leest de action uit `servers.production` in de `.ci-flows.json` van de uitgecheckte module; de job heeft dus een checkout nodig vóór deze stap. Het adres moet bij een regel in `versions` horen (vergeleken op hostnaam), anders stopt de job. Noemt de module geen productieserver, dan geldt `cms` en zegt de annotatie "WebHare-versie" dat erbij. `o42 webhare ci-test` maakt dezelfde keuze. Een expliciete `server: <naam uit versions>` gaat voor.
 
 Een module die op meerdere servers draait gebruikt `server: all` en zet `fromJSON(...outputs.images)` in een matrix: één job zolang alle servers gelijk lopen, een job per versie zodra ze uiteenlopen.
 
@@ -36,7 +37,6 @@ jobs:
     name: WebHare productie
     uses: tech42-bv/webhare-ci/.github/workflows/webhare-test.yml@main
     with:
-      server: cms
       image: ${{ inputs.image }}
     secrets: inherit # alleen binnen tech42-bv; een webwerf-repo geeft MODULES_TOKEN expliciet mee
 ```

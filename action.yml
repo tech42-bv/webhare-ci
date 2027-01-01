@@ -3,8 +3,9 @@ description: Resolves the WebHare image a module CI should test against, from th
 
 inputs:
   server:
-    description: "The production server the module runs on (a name from versions), or 'all' for every distinct image."
-    required: true
+    description: "A name from versions, or 'all' for every distinct image. Empty: servers.production in the .ci-flows.json of the checked-out module."
+    required: false
+    default: ""
   image:
     description: "Explicit image that skips the lookup, to rehearse the next release from a manual run."
     required: false

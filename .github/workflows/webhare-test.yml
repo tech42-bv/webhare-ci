@@ -8,9 +8,9 @@ on:
   workflow_call:
     inputs:
       server:
-        description: "The production server the module runs on, a name from versions."
+        description: "A name from versions. Empty: servers.production in the .ci-flows.json of the module."
         type: string
-        default: cms
+        default: ""
       image:
         description: "Explicit image that skips the lookup, to rehearse the next release from a manual run."
         type: string
